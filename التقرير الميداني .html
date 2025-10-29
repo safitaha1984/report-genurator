@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <title>STFIXIT — إدخال تقرير التدريب (PDF Fix + Loading + وقت الزيارة)</title>
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tailwind Fallback -->
+  <script>
+    (function(){
+      function enableFallback(){
+        document.documentElement.classList.add('tw-fallback');
+      }
+      document.addEventListener('DOMContentLoaded', function(){
+        var test = document.createElement('div');
+        test.className = 'p-4';
+        document.body.appendChild(test);
+        var hasPadding = window.getComputedStyle(test).paddingTop;
+        document.body.removeChild(test);
+        if(!hasPadding || hasPadding === '0px'){ enableFallback(); }
+      });
+      window.addEventListener('load', function(){
+        if(typeof tailwind === 'undefined'){ enableFallback(); }
+      });
+    })();
+  </script>
+  <style>
+    :root{ --brand:#1e3a8a; --blue:#2563eb; --line:#e5e7eb; --ok:#10b981; --warn:#f59e0b; --bad:#ef4444; }
+    html,body{ height:100%; }
+    body{ font-family:'Cairo', sans-serif; background:#f8fafc; color:#0f172a; padding-bottom:92px; -webkit-tap-highlight-color: transparent; }
+    .step{ display:none; opacity:0; transform:translateX(20px); transition:opacity .25s, transform .25s; position:absolute; inset-inline:0; width:100%; padding:0 16px 140px; }
+    .step.active{ display:block; opacity:1; transform:translateX(0); position:relative; }
+    .minh{ min-height:60vh; }
+    .card{ border:1px solid var(--line); border-radius:12px; padding:16px; background:#fff; }
+    .touch-card{ border:1px solid var(--line); border-radius:10px; padding:12px; cursor:pointer; position:relative; user-select:none; transition: background-color .2s, border-color .2s, color .2s; }
+    .touch-card:active{ transform: scale(.99); }
+    .touch-card.selected{ border-color:#2563eb; background:#dbeafe; color:#1d4ed8; font-weight:600; }
+    .touch-card.selected::after{ content:"✓"; position:absolute; top:6px; left:8px; color:#2563eb; font-size:16px; }
+    .star{ color:#cbd5e1; font-size:1.7rem; cursor:pointer; line-height:1; }
+    .star.filled{ color:#fbbf24; }
+    .sticky-next{ position:fixed; bottom:0; left:0; right:0; background:white; border-top:1px solid var(--line); box-shadow:0 -4px 14px rgba(0,0,0,.06); padding:12px 16px calc(12px + env(safe-area-inset-bottom, 0)); z-index:50 }
+    .progress{ height:6px; background:#e5e7eb; border-radius:999px; overflow:hidden }
+    .progress > i{ display:block; height:100%; background:linear-gradient(90deg, var(--blue), #60a5fa); width:0 }
+    canvas{ border:1px solid #cbd5e1; background:white; width:100%; height:170px; touch-action:none; border-radius:10px }
+    @media (min-width: 1024px){ body{ padding-bottom: 0 } .sticky-next{ position:sticky; bottom:auto; border:none; box-shadow:none } }
+    @media print{ .no-print{ display:none!important } body{ background:white!important; padding:0 } #reportContainer{ margin:0 } @page{ size:A4; margin:15mm } }
+    .section-title{ font-weight:700; color:#1e3a8a; border-right:6px solid #1e3a8a; padding-right:10px; margin:18px 0 8px; }
+    .kv{ display:grid; grid-template-columns: 160px 1fr; gap:6px 12px; }
+    .kv dt{ color:#6b7280; font-size:13px }
+    .kv dd{ margin:0; font-size:14px; font-weight:600 }
+    .pill{ display:inline-block; border:1px solid #e5e7eb; border-radius:999px; padding:.15rem .5rem; margin:.15rem; font-size:13px }
+    .ok{ color:#065f46; }
+    .bad{ color:#991b1b; }
+    .flag{ display:inline-flex; align-items:center; gap:6px; padding:.35rem .6rem; border-radius:999px; font-weight:700; font-size:13px }
+    .flag.ok{ background:#d1fae5; color:#065f46; border:1px solid #10b981 }
+    .flag.warn{ background:#fff7ed; color:#7c2d12; border:1px solid #f59e0b }
+    .flag.bad{ background:#fee2e2; color:#991b1b; border:1px solid #ef4444 }
+    .tw-fallback .max-w-4xl{ max-width: 56rem; }
+    .tw-fallback .mx-auto{ margin-left:auto; margin-right:auto; }
+    .tw-fallback .px-4{ padding-left:1rem; padding-right:1rem; }
+    .tw-fallback .pt-4{ padding-top:1rem; }
+    .tw-fallback .p-6{ padding:1.5rem; }
+    .tw-fallback .p-4{ padding:1rem; }
+    .tw-fallback .p-3{ padding:.75rem; }
+    .tw-fallback .text-sm{ font-size:.875rem; line-height:1.25rem; }
+    .tw-fallback .text-lg{ font-size:1.125rem; line-height:1.75rem; }
+    .tw-fallback .text-xl{ font-size:1.25rem; line-height:1.75rem; }
+    .tw-fallback .text-2xl{ font-size:1.5rem; line-height:2rem; }
+    .tw-fallback .font-bold{ font-weight:700; }
+    .tw-fallback .text-blue-900{ color:#1e3a8a; }
+    .tw-fallback .text-slate-500{ color:#6b7280; }
+    .tw-fallback .text-white{ color:#fff; }
+    .tw-fallback .text-green-700{ color:#047857; }
+    .tw-fallback .bg-white{ background:#fff; }
+    .tw-fallback .bg-blue-600{ background:#2563eb; }
+    .tw-fallback .bg-indigo-600{ background:#4f46e5; }
+    .tw-fallback .bg-green-600{ background:#16a34a; }
+    .tw-fallback .hover\:bg-blue-700:hover{ background:#1d4ed8; }
+    .tw-fallback .hover\:bg-indigo-700:hover{ background:#4338ca; }
+    .tw-fallback .hover\:bg-green-700:hover{ background:#15803d; }
+    .tw-fallback .rounded-lg{ border-radius:.5rem; }
+    .tw-fallback .rounded-xl{ border-radius:.75rem; }
+    .tw-fallback .border{ border:1px solid #e5e7eb; }
+    .tw-fallback .flex{ display:flex; }
+    .tw-fallback .items-center{ align-items:center; }
+    .tw-fallback .justify-between{ justify-content:space-between; }
+    .tw-fallback .gap-2{ gap:.5rem; }
+    .tw-fallback .gap-3{ gap:.75rem; }
+    .tw-fallback .gap-5{ gap:1.25rem; }
+    .tw-fallback .w-full{ width:100%; }
+    .tw-fallback .w-1\/3{ width:33.333%; }
+    .tw-fallback .grid{ display:grid; }
+    .tw-fallback .grid-cols-1{ grid-template-columns: repeat(1,minmax(0,1fr)); }
+    .tw-fallback .grid-cols-2{ grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .tw-fallback .grid-cols-4{ grid-template-columns: repeat(4,minmax(0,1fr)); }
+    @media (min-width:1024px){
+      .tw-fallback .lg\:grid-cols-2{ grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .tw-fallback .lg\:grid-cols-3{ grid-template-columns: repeat(3,minmax(0,1fr)); }
+      .tw-fallback .lg\:grid-cols-4{ grid-template-columns: repeat(4,minmax(0,1fr)); }
+      .tw-fallback .lg\:text-2xl{ font-size:1.5rem; line-height:2rem; }
+    }
+    .tw-fallback .mt-2{ margin-top:.5rem; }
+    .tw-fallback .mt-3{ margin-top:.75rem; }
+    .tw-fallback .mt-6{ margin-top:1.5rem; }
+    .tw-fallback .mt-8{ margin-top:2rem; }
+    .tw-fallback .mb-1{ margin-bottom:.25rem; }
+    .tw-fallback .mb-2{ margin-bottom:.5rem; }
+    .tw-fallback .mb-3{ margin-bottom:.75rem; }
+    .tw-fallback .mb-4{ margin-bottom:1rem; }
+    .tw-fallback .mb-6{ margin-bottom:1.5rem; }
+    .tw-fallback .py-2{ padding-top:.5rem; padding-bottom:.5rem; }
+    .tw-fallback .py-3{ padding-top:.75rem; padding-bottom:.75rem; }
+    .tw-fallback .px-6{ padding-left:1.5rem; padding-right:1.5rem; }
+    .tw-fallback .rounded{ border-radius:.25rem; }
+    .tw-fallback .underline{ text-decoration:underline; }
+    .tw-fallback .italic{ font-style:italic; }
+    .tw-fallback .hidden{ display:none !important; }
+    .tw-fallback .break-words{ overflow-wrap:break-word; word-break:break-word; }
+    .tw-fallback .max-w-4xl{ max-width:56rem; }
+    .tw-fallback .mx-auto{ margin-left:auto; margin-right:auto; }
+
+    /* === شاشة التحميل === */
+    #loadingOverlay {
+      position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(255,255,255,0.95); z-index: 9999;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 20px; text-align: center; opacity: 0; pointer-events: none; transition: opacity 0.3s;
+    }
+    #loadingOverlay.active {
+      opacity: 1; pointer-events: all;
+    }
+    #loadingProgress {
+      width: 80%; max-width: 400px; height: 12px; background: #e5e7eb; border-radius: 999px; margin: 20px 0;
+      overflow: hidden;
+    }
+    #loadingProgress i {
+      display: block; height: 100%; background: linear-gradient(90deg, var(--blue), #60a5fa); width: 0; transition: width 0.3s;
+    }
+    #loadingMessage { font-size: 1.1rem; color: #1e3a8a; margin-top: 10px; }
+  </style>
+</head>
+<body class="bg-white">
+  <!-- هيدر -->
+  <div class="bg-white border-b p-4 flex justify-between items-center">
+    <div class="text-right"><h2 class="font-bold text-blue-900">منظمة العمل الدولية (ILO)</h2></div>
+    <div class="text-left"><h2 class="font-bold text-blue-900">كلية لومينوس الجامعية</h2></div>
+  </div>
+  <!-- عنوان + تقدم -->
+  <div class="max-w-4xl mx-auto px-4 pt-4 no-print">
+    <div class="flex items-center justify-between mb-2">
+      <h1 class="text-xl lg:text-2xl font-bold text-blue-900">تقرير التدريب الرسمي — إدخال مُوجّه</h1>
+      <span class="text-sm text-slate-500"><b id="stepIndex">1</b>/<span id="totalSteps">12</span></span>
+    </div>
+    <div class="progress rounded-full"><i id="progressBar"></i></div>
+  </div>
+  <!-- نموذج الخطوات -->
+  <div id="formContainer" class="max-w-4xl mx-auto relative minh no-print" style="padding-bottom: calc(124px + env(safe-area-inset-bottom, 0));">
+    <!-- 1) الدورة -->
+    <section class="step active" id="step1">
+      <div class="mt-6 card">
+        <h2 class="text-xl font-bold mb-1">اختر الدورة التدريبية</h2>
+        <p class="text-sm text-slate-500 mb-4">اختر الدورة الأقرب لخطة تدريبك.</p>
+        <select id="course" class="w-full p-3 border rounded-lg text-right text-lg" required>
+          <option value="">-- اختر الدورة --</option>
+          <option value="صيانة الهواتف (ILO 1)">صيانة الهواتف (ILO 1)</option>
+          <option value="صيانة الهواتف (ILO 2)">صيانة الهواتف (ILO 2)</option>
+          <option value="صيانة الهواتف (ILO 3)" selected>صيانة الهواتف (ILO 3)</option>
+          <option value="صيانة الهواتف (ILO 4)">صيانة الهواتف (ILO 4)</option>
+        </select>
+      </div>
+    </section>
+    <!-- 2) بيانات الطالب -->
+    <section class="step" id="step2">
+      <div class="mt-6 grid lg:grid-cols-2 gap-3">
+        <div class="card">
+          <h2 class="text-xl font-bold mb-3">بيانات الطالب</h2>
+          <input id="studentName" class="w-full p-3 mb-3 border rounded text-right text-lg" placeholder="الاسم الكامل" required />
+          <input id="studentId" class="w-full p-3 mb-3 border rounded text-right text-lg" placeholder="الرقم الجامعي" required />
+          <input id="major" class="w-full p-3 mb-3 border rounded text-right text-lg" placeholder="التخصص" required />
+          <select id="studentType" class="w-full p-3 mb-3 border rounded text-right text-lg" required>
+            <option value="">-- نوع الطالب --</option>
+            <option value="منتظم" selected>منتظم</option>
+            <option value="موازي">موازي</option>
+            <option value="تدريب مهني">تدريب مهني</option>
+          </select>
+        </div>
+        <div class="card">
+          <h2 class="text-xl font-bold mb-3">التواصل والسكن</h2>
+          <input id="phone" class="w-full p-3 mb-3 border rounded text-right text-lg" placeholder="رقم الهاتف" inputmode="numeric" required />
+          <input id="email" class="w-full p-3 mb-3 border rounded text-right text-lg" placeholder="البريد الإلكتروني" type="email" required />
+          <input id="address" class="w-full p-3 mb-3 border rounded text-right text-lg" placeholder="مكان السكن" required />
+        </div>
+      </div>
+    </section>
+    <!-- 3) أيام الكلية -->
+    <section class="step" id="step3">
+      <div class="mt-6 card">
+        <h2 class="text-xl font-bold mb-1">أيام الحضور في الكلية</h2>
+        <p class="text-sm text-slate-500 mb-3">اختر الأيام. إن لم تحدد شيئًا سيظهر “لم يتم التحديد”.</p>
+        <div id="collegeDays" class="grid grid-cols-2 lg:grid-cols-4 gap-2"></div>
+      </div>
+    </section>
+    <!-- 4) أيام الميدان -->
+    <section class="step" id="step4">
+      <div class="mt-6 card">
+        <h2 class="text-xl font-bold mb-1">أيام الحضور في التدريب الميداني</h2>
+        <p class="text-sm text-slate-500 mb-3">اختر الأيام. إن لم تحدد شيئًا سيظهر “لم يتم التحديد”.</p>
+        <div id="fieldDays" class="grid grid-cols-2 lg:grid-cols-4 gap-2"></div>
+      </div>
+    </section>
+    <!-- 5) تفاصيل الميدان + صور -->
+    <section class="step" id="step5">
+      <div class="mt-6 grid lg:grid-cols-2 gap-3">
+        <div class="card">
+          <h2 class="text-xl font-bold mb-3">بيانات التدريب الميداني</h2>
+          <input id="shopName" class="w-full p-3 mb-3 border rounded text-right text-lg" placeholder="اسم المحل" required />
+          <input id="trainerName" class="w-full p-3 mb-3 border rounded text-right text-lg" placeholder="اسم المدرب الميداني" required />
+          <input id="trainerPhone" class="w-full p-3 mb-3 border rounded text-right text-lg" placeholder="رقم هاتف المدرب" inputmode="numeric" required />
+          <button type="button" id="btnLocate" class="w-full bg-green-600 hover:bg-green-700 text-white py-2 rounded text-lg">📍 تحديد موقعي</button>
+          <p id="locationLink" class="text-blue-600 underline mt-2 break-words text-sm"></p>
+        </div>
+        <div class="card">
+          <h2 class="text-xl font-bold mb-3">رفع الصور</h2>
+          <label class="block mb-2">صورة واجهة المحل</label>
+          <input type="file" id="shopImage" accept="image/*" capture="environment" class="w-full mb-3" />
+          <label class="block mb-2">صورة طاولة الصيانة</label>
+          <input type="file" id="workbenchImage" accept="image/*" capture="environment" class="w-full" />
+          <p class="text-xs text-slate-500 mt-2">إن لم تُرفع الصور ستظهر عبارات افتراضية داخل التقرير.</p>
+        </div>
+      </div>
+    </section>
+    <!-- 6) زيارة المدرب الرئيسي -->
+    <section class="step" id="step6">
+      <div class="mt-6 card">
+        <h2 class="text-xl font-bold mb-3">زيارة المدرب الرئيسي</h2>
+        <div class="mb-4">
+          <label class="block mb-2">هل قام المدرب الرئيسي بزيارتك ميدانياً؟</label>
+          <div class="flex gap-4">
+            <button type="button" id="visitYes" class="touch-card w-full text-center">نعم</button>
+            <button type="button" id="visitNo" class="touch-card w-full text-center">لا</button>
+          </div>
+        </div>
+        <div id="visitDetails" class="hidden">
+          <input id="mainTrainerName" class="w-full p-3 mb-3 border rounded text-right text-lg" placeholder="اسم المدرب الرئيسي" />
+          <input id="visitDate" type="date" class="w-full p-3 mb-3 border rounded text-right text-lg" />
+          <div class="grid grid-cols-2 gap-2 mb-3">
+            <input id="visitStartTime" type="time" class="w-full p-3 border rounded text-right text-lg" placeholder="وقت البدء" />
+            <input id="visitEndTime" type="time" class="w-full p-3 border rounded text-right text-lg" placeholder="وقت الانتهاء" />
+          </div>
+          <input id="dailyFieldHours" type="number" min="1" max="12" class="w-full p-3 mb-3 border rounded text-right text-lg" placeholder="عدد ساعات الدوام الميداني اليومي (للطالب)" />
+          <h3 class="font-bold mt-4 mb-2">أيام التدريب الميداني (لحساب إجمالي الساعات)</h3>
+          <p class="text-sm text-slate-500 mb-2">اختر الأيام التي تدربت فيها</p>
+          <div id="fieldWorkDays" class="grid grid-cols-2 lg:grid-cols-4 gap-2"></div>
+        </div>
+      </div>
+    </section>
+    <!-- 7) مهارات الكلية -->
+    <section class="step" id="step7">
+      <div class="mt-6 card">
+        <h2 class="text-xl font-bold mb-1">المهارات المكتسبة في الكلية</h2>
+        <p class="text-sm text-slate-500 mb-3">اضغط لاختيار المهارات التي تدربت عليها في الكلية.</p>
+        <div id="collegeSkills" class="grid grid-cols-2 lg:grid-cols-3 gap-2"></div>
+      </div>
+    </section>
+    <!-- 8) مهارات الميدان -->
+    <section class="step" id="step8">
+      <div class="mt-6 card">
+        <h2 class="text-xl font-bold mb-1">المهارات المكتسبة في المحل</h2>
+        <p class="text-sm text-slate-500 mb-3">تظهر حسب الدورة المختارة. اضغط لتحديد ما اكتسبته.</p>
+        <div id="fieldSkills" class="grid grid-cols-2 lg:grid-cols-3 gap-2"></div>
+      </div>
+    </section>
+    <!-- 9) الكفاءات الفنية -->
+    <section class="step" id="step9">
+      <div class="mt-6 card">
+        <h2 class="text-xl font-bold mb-1">الكفاءات الفنية التي تُقر باكتسابها</h2>
+        <p class="text-sm text-slate-500 mb-3">اضغط لتفعيل/إلغاء كل كفاءة.</p>
+        <div id="competencies" class="grid grid-cols-1 gap-2"></div>
+      </div>
+    </section>
+    <!-- 10) استلام المعدات -->
+    <section class="step" id="step10">
+      <div class="mt-6 card">
+        <h2 class="text-xl font-bold mb-1">إقرار استلام معدات التدريب</h2>
+        <p class="text-sm text-slate-500 mb-3">اضغط على كل عنصر استلمته.</p>
+        <div id="equipment" class="grid grid-cols-1 gap-2"></div>
+      </div>
+    </section>
+    <!-- 11) تقييم المدرب -->
+    <section class="step" id="step11">
+      <div class="mt-6 card">
+        <h2 class="text-xl font-bold mb-1">تقييم المدرب الميداني</h2>
+        <p class="text-sm text-slate-500 mb-3">قيّم كل معيار من 0 إلى 5 نجوم.</p>
+        <div id="ratings" class="grid grid-cols-1 gap-5"></div>
+      </div>
+    </section>
+    <!-- 12) توقيع + ملاحظات -->
+    <section class="step" id="step12">
+      <div class="mt-6 grid lg:grid-cols-2 gap-3">
+        <div class="card">
+          <h2 class="text-xl font-bold mb-3">التوقيع الإلكتروني</h2>
+          <canvas id="signatureCanvas"></canvas>
+          <div class="mt-3">
+            <button id="btnClearSig" type="button" class="bg-red-500 hover:bg-red-600 text-white py-2 px-4 rounded-lg">مسح التوقيع</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2 class="text-xl font-bold mb-3">ملاحظات المدرب الرئيسي</h2>
+          <textarea id="trainerNotes" class="w-full p-3 border rounded h-40 text-right text-lg" placeholder="اكتب الملاحظات هنا..."></textarea>
+        </div>
+      </div>
+    </section>
+    <div class="no-print" style="height: calc(128px + env(safe-area-inset-bottom, 0));"></div>
+  </div>
+  <!-- أزرار التنقل -->
+  <div class="sticky-next no-print">
+    <div class="flex items-center gap-2">
+      <button id="prevBtn" class="w-1/3 bg-slate-200 text-slate-900 py-3 rounded-lg text-lg font-medium hidden">السابق</button>
+      <button id="nextBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg text-lg font-bold">التالي</button>
+    </div>
+  </div>
+  <!-- التقرير النهائي -->
+  <div id="reportContainer" class="max-w-4xl mx-auto p-6 hidden print-section">
+    <div class="flex justify-between items-center mb-4">
+      <div class="text-right"><h2 class="font-bold text-blue-900">منظمة العمل الدولية (ILO)</h2></div>
+      <div class="text-left"><h2 class="font-bold text-blue-900">كلية لومينوس الجامعية</h2></div>
+    </div>
+    <h1 class="text-2xl font-bold text-center mb-2 text-blue-900">تقرير التدريب الرسمي</h1>
+    <p class="text-center text-sm text-slate-500 mb-6">نسخة استراتيجية موسَّعة — جاهزة للطباعة والأرشفة</p>
+    <div id="reportContent" class="space-y-6"></div>
+    <div class="mt-8 flex flex-wrap gap-3 justify-between no-print">
+      <div class="flex gap-2">
+        <button id="btnPrint" class="bg-blue-600 hover:bg-blue-700 text-white py-3 px-6 rounded-lg flex items-center text-lg">🖨️ طباعة</button>
+        <button id="btnPDF" class="bg-indigo-600 hover:bg-indigo-700 text-white py-3 px-6 rounded-lg flex items-center text-lg">📄 حفظ كـ PDF</button>
+      </div>
+      <button id="btnWhatsApp" class="bg-green-600 hover:bg-green-700 text-white py-3 px-6 rounded-lg flex items-center text-lg">إرسال عبر واتساب</button>
+    </div>
+  </div>
+
+  <!-- شاشة التحميل -->
+  <div id="loadingOverlay">
+    <h2 class="text-xl font-bold text-blue-900">جارٍ إنشاء التقرير...</h2>
+    <div id="loadingProgress"><i id="loadingBar"></i></div>
+    <div id="loadingMessage">جمع البيانات...</div>
+  </div>
+
+  <!-- html2pdf -->
+  <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"></script>
+  <script>
+    const totalSteps = 12;
+    let currentStep = 1;
+    const WA_INTL = "962785181866";
+    const days = ["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+    const collegeSkillsList = ["أساسيات القياس بالافوميتر","سلامة وفك وتركيب","قراءة مخططات","أساسيات البور سبلاي","أساسيات تتبع المسارات","تشخيص أعطال شائعة"];
+    const fieldSkillsMap = {
+      "صيانة الهواتف (ILO 1)":["فتح وتركيب آمن","استبدال بطارية","تغيير منفذ شحن","تنظيف مسارات بسيطة"],
+      "صيانة الهواتف (ILO 2)":["استبدال شاشات LCD/OLED","تشخيص دوائر الشحن","قياس ممانعة","إصلاح أعطال الصوت"],
+      "صيانة الهواتف (ILO 3)":["تتبع مسارات أعطال الشحن","استبدال شاشة آيفون","معايرة بصمة","تشخيص أعطال الإرسال"],
+      "صيانة الهواتف (ILO 4)":["رفع وتركيب آيسهات","جسور تحت الآيسيه","إصلاح NAND أساسي","إصلاح كاميرات متقدم"]
+    };
+    const ratingLabels = ["الدعم العملي","الالتزام بالوقت","جودة الإشراف","ملاءمة المهام","بيئة التعلم"];
+    let ratings = [0,0,0,0,0];
+    const competenciesList = [
+      "هل تعرف ما هو الفولت؟",
+      "هل تعرف ما هو الأمبير؟",
+      "هل تعرف ما هي القطبية السالبة والموجبة؟",
+      "هل تعرف التوالي والتوازي في الدوائر الإلكترونية في الموبايل وما أعطالها؟",
+      "هل تستطيع تغيير قاعدة الشحن؟",
+      "هل تستخدم درجات الحرارة المناسبة أثناء الصيانة؟",
+      "هل تستطيع فك وتركيب المكونات السطحية (مثل المقاومة، المكثف، الدايود) دون إحداث أضرار؟",
+      "هل تستطيع فك وتركيب الأيسهات مع اتخاذ احتياطات السلامة (تثبيت وعزل البورد)؟",
+      "هل تستطيع عمل توصيلات صغيرة تحت الأيسهات؟",
+      "هل تستطيع تحديد الأعطال بواسطة جهاز البور سبلاي وعداد الأمبير؟",
+      "هل تستطيع فحص الفولتية لدارة معينة باستخدام الأفوميتر والمخطط؟",
+      "هل تستطيع فحص الممانعة في دارة من دوائر الموبايل؟",
+      "هل تستطيع تتبع المسارات داخل الدوائر الإلكترونية واكتشاف: الفصل، الشورت، التسريب؟",
+      "هل تستطيع تحديد وتتبع أعطال الإنارة؟",
+      "هل تستطيع تحديد وتتبع أعطال الصوت؟",
+      "هل تستطيع تحديد وتتبع أعطال الإرسال؟",
+      "هل تستطيع تحديد وتتبع أعطال البور؟",
+      "هل تستطيع تحديد وتتبع أعطال السوفتوير؟",
+      "هل تستطيع تحديد وتتبع أعطال البيانات؟",
+      "هل تستطيع تتبع وتحديد أعطال الكاميرات؟",
+      "هل تستطيع تتبع وتحديد أعطال الشحن؟",
+      "هل تستطيع تتبع وتحديد أعطال التتش؟",
+      "هل تستطيع تتبع وتحديد أعطال الذاكرة الداخلية؟",
+      "هل تعرف الأعطال الشائعة في أجهزة آيفون؟",
+      "هل تستطيع تغيير الزجاجة الخارجية للهاتف؟",
+      "هل تستطيع تتبع المسارات باستخدام برنامج Borneo؟",
+      "هل تستطيع التعامل مع 3uTools (برمجيات آيفون)؟",
+      "هل تستطيع تغيير: الشاشة؟",
+      "هل تستطيع تغيير: السماعة؟",
+      "هل تستطيع تغيير: الكاميرا؟",
+      "هل تستطيع تغيير: المايك؟",
+      "هل تستطيع تغيير: الهزاز؟",
+      "هل تستطيع تغيير: الأزرار وجلدات الأزرار؟",
+      "هل اكتسبت هذه المهارات من خلال دورة صيانة الهواتف في كلية لومينوس؟"
+    ];
+    const $ = s => document.querySelector(s);
+    const $$ = s => document.querySelectorAll(s);
+    const byId = id => document.getElementById(id);
+    const ensure = (v, fb) => (v==null || (typeof v==='string' && v.trim()==='')) ? fb : v;
+    const badges = arr => arr && arr.length ? arr.map(x=>`<span class="pill">${x}</span>`).join(' ') : '<span class="italic text-slate-500">لم يتم التحديد</span>';
+    const safeFilePart = s => (s||'').trim().replace(/\s+/g,'_').replace(/[^0-9A-Za-z\u0600-\u06FF_\-]+/g,'');
+    const makeFilename = d => {
+      const sid = safeFilePart(d.identity.studentId||''); 
+      const sname = safeFilePart(d.identity.studentName||'');
+      const base = [sid, sname].filter(Boolean).join('_');
+      return (base? 'training_report_'+base : 'training_report') + '.pdf';
+    };
+    const isIOS = () => /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+    function initDays(containerId){
+      const box = byId(containerId);
+      box.innerHTML = '';
+      const days = ["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+      days.forEach(d=>{
+        const div = document.createElement('div');
+        div.className = 'touch-card'; div.tabIndex = 0; div.textContent = d;
+        div.onclick = ()=> div.classList.toggle('selected');
+        div.onkeydown = (e)=> { if(e.key==='Enter' || e.key===' '){ e.preventDefault(); div.click(); } };
+        box.appendChild(div);
+      });
+    }
+    function initSkills(){
+      const cBox = byId('collegeSkills'); cBox.innerHTML='';
+      collegeSkillsList.forEach(s=>{
+        const div = document.createElement('div');
+        div.className = 'touch-card'; div.tabIndex = 0; div.textContent = s;
+        div.onclick = ()=> div.classList.toggle('selected');
+        div.onkeydown = (e)=> { if(e.key==='Enter' || e.key===' '){ e.preventDefault(); div.click(); } };
+        cBox.appendChild(div);
+      });
+      refreshFieldSkills();
+    }
+    function refreshFieldSkills(){
+      const course = byId('course').value;
+      const fBox = byId('fieldSkills'); fBox.innerHTML='';
+      (fieldSkillsMap[course] || []).forEach(s=>{
+        const div = document.createElement('div');
+        div.className = 'touch-card'; div.tabIndex = 0; div.textContent = s;
+        div.onclick = ()=> div.classList.toggle('selected');
+        div.onkeydown = (e)=> { if(e.key==='Enter' || e.key===' '){ e.preventDefault(); div.click(); } };
+        fBox.appendChild(div);
+      });
+    }
+    function initCompetencies(){
+      const box = byId('competencies'); box.innerHTML='';
+      competenciesList.forEach(q=>{
+        const div = document.createElement('div');
+        div.className = 'touch-card'; div.tabIndex = 0; div.textContent = q;
+        div.onclick = ()=> div.classList.toggle('selected');
+        div.onkeydown = (e)=> { if(e.key==='Enter' || e.key===' '){ e.preventDefault(); div.click(); } };
+        box.appendChild(div);
+      });
+    }
+    function initEquipment(){
+      const items = ["حقيبة مدرسية","شنتة معدات","جهاز هوت إير مع كاوي لحام","جهاز بور سبلاي","جهاز أفوميتر","تيستر فحص البطارية والشحن","شيلد","معجون فلكس لحام"];
+      const box = byId('equipment'); box.innerHTML='';
+      items.forEach(q=>{
+        const div = document.createElement('div');
+        div.className = 'touch-card'; div.tabIndex = 0; div.textContent = q;
+        div.onclick = ()=> div.classList.toggle('selected');
+        div.onkeydown = (e)=> { if(e.key==='Enter' || e.key===' '){ e.preventDefault(); div.click(); } };
+        box.appendChild(div);
+      });
+    }
+    function initRatings(){
+      const box = byId('ratings'); box.innerHTML='';
+      ratings = [0,0,0,0,0];
+      const labels = ["الدعم العملي","الالتزام بالوقت","جودة الإشراف","ملاءمة المهام","بيئة التعلم"];
+      labels.forEach((label, i)=>{
+        const wrap = document.createElement('div');
+        wrap.innerHTML = `
+          <p class="font-bold text-lg mb-1">${label}</p>
+          <div class="flex items-center gap-1 text-2xl" data-index="${i}">
+            <span class="star">☆</span><span class="star">☆</span><span class="star">☆</span><span class="star">☆</span><span class="star">☆</span>
+          </div>
+          <p class="text-sm text-blue-700 mt-1" id="rateRes${i}"></p>
+        `;
+        box.appendChild(wrap);
+        const stars = wrap.querySelectorAll('.star');
+        const set = (val)=>{
+          ratings[i]=val;
+          stars.forEach((s,idx)=>{ s.textContent = idx<val? '★':'☆'; s.classList.toggle('filled', idx<val); });
+          byId('rateRes'+i).textContent = val+' من 5 '+('★'.repeat(val)+'☆'.repeat(5-val));
+        };
+        stars.forEach((s,idx)=> s.addEventListener('click', ()=> set(idx+1)));
+      });
+    }
+    byId('btnLocate').addEventListener('click', ()=>{
+      if(!navigator.geolocation){ alert('المتصفح لا يدعم تحديد الموقع.'); return; }
+      navigator.geolocation.getCurrentPosition(
+        pos=>{
+          const {latitude, longitude} = pos.coords;
+          const url = `https://maps.google.com/?q=${latitude},${longitude}`;
+          const coords = `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`;
+          byId('locationLink').innerHTML = `
+            <a href="${url}" target="_blank" class="text-blue-600 break-words">${url}</a><br>
+            <span class="text-sm text-slate-600">إحداثيات الموقع: ${coords}</span>
+          `;
+        },
+        ()=> alert('تعذر الحصول على موقعك.')
+      );
+    });
+    let imgStoreFront = '', imgBench = '';
+    function fileToDataURL(input, cb){
+      input.addEventListener('change', ()=>{
+        const f = input.files && input.files[0];
+        if(!f){ cb(''); return; }
+        const r = new FileReader();
+        r.onload = ()=> cb(r.result);
+        r.readAsDataURL(f);
+      });
+    }
+    fileToDataURL(byId('shopImage'), data=> imgStoreFront = data || '');
+    fileToDataURL(byId('workbenchImage'), data=> imgBench = data || '');
+    const sig = byId('signatureCanvas');
+    const sctx = sig.getContext('2d');
+    function resizeSig(){
+      const ratio = Math.max(window.devicePixelRatio||1, 1);
+      const displayW = sig.clientWidth, displayH = sig.clientHeight;
+      sig.width = (displayW || 600) * ratio;
+      sig.height = (displayH || 170) * ratio;
+      sctx.setTransform(1,0,0,1,0,0);
+      sctx.scale(ratio, ratio);
+      sctx.strokeStyle = '#2563eb'; sctx.lineWidth = 2.4; sctx.lineCap='round';
+    }
+    resizeSig(); window.addEventListener('resize', resizeSig);
+    let drawing=false, lx=0, ly=0;
+    function getPos(e){
+      const r = sig.getBoundingClientRect();
+      const t = e.touches && e.touches[0];
+      const x = (t? t.clientX : e.clientX) - r.left;
+      const y = (t? t.clientY : e.clientY) - r.top;
+      return [x,y];
+    }
+    function start(e){ e.preventDefault(); drawing=true; [lx,ly]=getPos(e); }
+    function move(e){ if(!drawing) return; e.preventDefault(); const [x,y]=getPos(e); sctx.beginPath(); sctx.moveTo(lx,ly); sctx.lineTo(x,y); sctx.stroke(); [lx,ly]=[x,y]; }
+    function end(){ drawing=false; }
+    sig.addEventListener('mousedown',start); sig.addEventListener('mousemove',move); sig.addEventListener('mouseup',end); sig.addEventListener('mouseleave',end);
+    sig.addEventListener('touchstart',start,{passive:false}); sig.addEventListener('touchmove',move,{passive:false}); sig.addEventListener('touchend',end);
+    byId('btnClearSig').addEventListener('click', ()=> sctx.clearRect(0,0,sig.width,sig.height));
+    function showStep(n){
+      document.querySelectorAll('.step').forEach(s=> s.classList.remove('active'));
+      byId('step'+n).classList.add('active');
+      byId('prevBtn').classList.toggle('hidden', n===1);
+      byId('nextBtn').textContent = (n===totalSteps) ? 'عرض التقرير النهائي' : 'التالي';
+      byId('stepIndex').textContent = n;
+      byId('progressBar').style.width = Math.round((n-1)/(totalSteps-1)*100) + '%';
+      currentStep = n;
+      window.scrollTo({top:0, behavior:'smooth'});
+    }
+    function validateCurrent(){
+      const req = byId('step'+currentStep).querySelectorAll('input[required], select[required]');
+      let ok = true;
+      req.forEach(i=>{
+        if(!i.value.trim()){
+          i.classList.add('border-red-500'); ok=false;
+        }else i.classList.remove('border-red-500');
+      });
+      return ok;
+    }
+    byId('prevBtn').addEventListener('click', ()=> showStep(currentStep-1));
+    byId('nextBtn').addEventListener('click', ()=>{
+      if([1,2,5].includes(currentStep)){ if(!validateCurrent()) return; }
+      if(currentStep===totalSteps){ buildReport(); return; }
+      showStep(currentStep+1);
+    });
+    byId('visitYes').addEventListener('click', ()=>{
+      byId('visitYes').classList.add('selected');
+      byId('visitNo').classList.remove('selected');
+      byId('visitDetails').classList.remove('hidden');
+    });
+    byId('visitNo').addEventListener('click', ()=>{
+      byId('visitNo').classList.add('selected');
+      byId('visitYes').classList.remove('selected');
+      byId('visitDetails').classList.add('hidden');
+    });
+    const selectedTexts = (containerId)=> [...byId(containerId).querySelectorAll('.touch-card.selected')].map(el=>el.textContent.trim());
+    function buildData(){
+      const course = byId('course').value;
+      const studentName = byId('studentName').value;
+      const studentId = byId('studentId').value;
+      const major = byId('major').value;
+      const studentType = byId('studentType').value;
+      const phone = byId('phone').value;
+      const email = byId('email').value;
+      const address = byId('address').value;
+      const locationLink = byId('locationLink').querySelector('a')?.href || 'غير متوفر';
+      const signature = sig.toDataURL('image/png');
+      return {
+        identity:{ course, studentName, studentId, major, studentType, phone, email, address },
+        attendance:{ collegeDays: selectedTexts('collegeDays'), fieldDays: selectedTexts('fieldDays') },
+        field:{ shopName: byId('shopName').value, trainerName: byId('trainerName').value, trainerPhone: byId('trainerPhone').value, locationLink },
+        photos:{ storefront: imgStoreFront, bench: imgBench },
+        visit: {
+          visited: byId('visitYes').classList.contains('selected'),
+          mainTrainerName: byId('mainTrainerName').value,
+          visitDate: byId('visitDate').value,
+          visitStartTime: byId('visitStartTime').value,
+          visitEndTime: byId('visitEndTime').value,
+          dailyFieldHours: byId('dailyFieldHours').value,
+          workDays: selectedTexts('fieldWorkDays')
+        },
+        skills:{ college:selectedTexts('collegeSkills'), field:selectedTexts('fieldSkills') },
+        competencies: selectedTexts('competencies'),
+        equipment: selectedTexts('equipment'),
+        ratings: [...ratings],
+        notes: byId('trainerNotes').value,
+        signature
+      };
+    }
+    function buildReport(){
+      const d = buildData();
+      const r = byId('reportContent');
+      r.innerHTML = '';
+      r.insertAdjacentHTML('beforeend', `
+        <section>
+          <h3 class="section-title">١) بيانات الدورة والطالب</h3>
+          <dl class="kv">
+            <dt>اسم الدورة</dt><dd>${ensure(d.identity.course,'—')}</dd>
+            <dt>اسم الطالب</dt><dd>${ensure(d.identity.studentName,'—')}</dd>
+            <dt>الرقم الجامعي</dt><dd>${ensure(d.identity.studentId,'—')}</dd>
+            <dt>التخصص الأكاديمي</dt><dd>${ensure(d.identity.major,'—')}</dd>
+            <dt>نوع الطالب</dt><dd>${ensure(d.identity.studentType,'—')}</dd>
+            <dt>رقم الهاتف</dt><dd>${ensure(d.identity.phone,'—')}</dd>
+            <dt>البريد الإلكتروني</dt><dd>${ensure(d.identity.email,'—')}</dd>
+            <dt>مكان السكن</dt><dd>${ensure(d.identity.address,'—')}</dd>
+          </dl>
+        </section>
+      `);
+      r.insertAdjacentHTML('beforeend', `
+        <section>
+          <h3 class="section-title">٢) سجل الحضور</h3>
+          <div class="mb-1"><b>أيام الحضور في الكلية:</b></div>
+          <div>${badges(d.attendance.collegeDays)}</div>
+          <div class="mt-2 mb-1"><b>أيام الحضور في التدريب الميداني:</b></div>
+          <div>${badges(d.attendance.fieldDays)}</div>
+        </section>
+      `);
+      r.insertAdjacentHTML('beforeend', `
+        <section>
+          <h3 class="section-title">٣) تفاصيل التدريب الميداني</h3>
+          <dl class="kv">
+            <dt>اسم محل التدريب</dt><dd>${ensure(d.field.shopName,'—')}</dd>
+            <dt>اسم المدرب الميداني</dt><dd>${ensure(d.field.trainerName,'—')}</dd>
+            <dt>رقم هاتف المدرب</dt><dd>${ensure(d.field.trainerPhone,'—')}</dd>
+            <dt>موقع جغرافي</dt><dd>${ensure(d.field.locationLink,'غير متوفر')}</dd>
+          </dl>
+          <div class="grid lg:grid-cols-2 gap-3 mt-3">
+            <div class="border rounded-xl p-3">
+              <div class="text-sm text-slate-500 mb-2">واجهة المحل</div>
+              ${ d.photos.storefront ? '<img src="'+d.photos.storefront+'" class="max-h-60 rounded-lg" alt="واجهة المحل"/>' : '<div class="italic text-slate-500">لم تُرفَع صورة لواجهة المحل</div>' }
+            </div>
+            <div class="border rounded-xl p-3">
+              <div class="text-sm text-slate-500 mb-2">طاولة الصيانة</div>
+              ${ d.photos.bench ? '<img src="'+d.photos.bench+'" class="max-h-60 rounded-lg" alt="طاولة الصيانة"/>' : '<div class="italic text-slate-500">لم تُرفَع صورة لطاولة الصيانة</div>' }
+            </div>
+          </div>
+        </section>
+      `);
+      if (d.visit.visited) {
+        // حساب مدة زيارة المدرب
+        let trainerVisitDuration = '—';
+        if (d.visit.visitStartTime && d.visit.visitEndTime) {
+          const start = new Date(`1970-01-01T${d.visit.visitStartTime}`);
+          const end = new Date(`1970-01-01T${d.visit.visitEndTime}`);
+          const diffMs = end - start;
+          if (diffMs > 0) {
+            trainerVisitDuration = (diffMs / (1000 * 60 * 60)).toFixed(1) + ' ساعة';
+          }
+        }
+        // حساب إجمالي ساعات التدريب
+        const totalFieldHours = d.visit.workDays.length && d.visit.dailyFieldHours
+          ? d.visit.workDays.length * Number(d.visit.dailyFieldHours)
+          : '—';
+
+        r.insertAdjacentHTML('beforeend', `
+          <section>
+            <h3 class="section-title">٣.٥) زيارة المدرب الرئيسي</h3>
+            <dl class="kv">
+              <dt>تمت الزيارة؟</dt><dd>نعم ✓</dd>
+              <dt>اسم المدرب الرئيسي</dt><dd>${ensure(d.visit.mainTrainerName, '—')}</dd>
+              <dt>تاريخ الزيارة</dt><dd>${ensure(d.visit.visitDate, '—')}</dd>
+              <dt>وقت البدء</dt><dd>${ensure(d.visit.visitStartTime, '—')}</dd>
+              <dt>وقت الانتهاء</dt><dd>${ensure(d.visit.visitEndTime, '—')}</dd>
+              <dt>مدة زيارة المدرب</dt><dd>${trainerVisitDuration}</dd>
+              <dt>ساعات دوام الطالب اليومي</dt><dd>${ensure(d.visit.dailyFieldHours, '—')} ساعة</dd>
+              <dt>أيام التدريب الميداني</dt><dd>${badges(d.visit.workDays)}</dd>
+              <dt>إجمالي ساعات التدريب</dt><dd>${totalFieldHours} ساعة</dd>
+            </dl>
+          </section>
+        `);
+      } else {
+        r.insertAdjacentHTML('beforeend', `
+          <section>
+            <h3 class="section-title">٣.٥) زيارة المدرب الرئيسي</h3>
+            <p>لم تتم زيارة المدرب الرئيسي ميدانياً.</p>
+          </section>
+        `);
+      }
+      r.insertAdjacentHTML('beforeend', `
+        <section>
+          <h3 class="section-title">٤) المهارات التقنية المكتسبة</h3>
+          <div class="mb-1"><b>أ. مهارات الكلية:</b></div>
+          <div>${badges(d.skills.college)}</div>
+          <div class="mt-2 mb-1"><b>ب. مهارات التدريب الميداني:</b></div>
+          <div>${badges(d.skills.field)}</div>
+        </section>
+      `);
+      const compSet = new Set(d.competencies || []);
+      let yesCount = 0;
+      let compHTML = '<ul class="list-disc mr-6 mt-2">';
+      const allCompsList = [
+        "هل تعرف ما هو الفولت؟",
+        "هل تعرف ما هو الأمبير؟",
+        "هل تعرف ما هي القطبية السالبة والموجبة؟",
+        "هل تعرف التوالي والتوازي في الدوائر الإلكترونية في الموبايل وما أعطالها؟",
+        "هل تستطيع تغيير قاعدة الشحن؟",
+        "هل تستخدم درجات الحرارة المناسبة أثناء الصيانة؟",
+        "هل تستطيع فك وتركيب المكونات السطحية (مثل المقاومة، المكثف، الدايود) دون إحداث أضرار؟",
+        "هل تستطيع فك وتركيب الأيسهات مع اتخاذ احتياطات السلامة (تثبيت وعزل البورد)؟",
+        "هل تستطيع عمل توصيلات صغيرة تحت الأيسهات؟",
+        "هل تستطيع تحديد الأعطال بواسطة جهاز البور سبلاي وعداد الأمبير؟",
+        "هل تستطيع فحص الفولتية لدارة معينة باستخدام الأفوميتر والمخطط؟",
+        "هل تستطيع فحص الممانعة في دارة من دوائر الموبايل؟",
+        "هل تستطيع تتبع المسارات داخل الدوائر الإلكترونية واكتشاف: الفصل، الشورت، التسريب؟",
+        "هل تستطيع تحديد وتتبع أعطال الإنارة؟",
+        "هل تستطيع تحديد وتتبع أعطال الصوت؟",
+        "هل تستطيع تحديد وتتبع أعطال الإرسال؟",
+        "هل تستطيع تحديد وتتبع أعطال البور؟",
+        "هل تستطيع تحديد وتتبع أعطال السوفتوير؟",
+        "هل تستطيع تحديد وتتبع أعطال البيانات؟",
+        "هل تستطيع تتبع وتحديد أعطال الكاميرات؟",
+        "هل تستطيع تتبع وتحديد أعطال الشحن؟",
+        "هل تستطيع تتبع وتحديد أعطال التتش؟",
+        "هل تستطيع تتبع وتحديد أعطال الذاكرة الداخلية؟",
+        "هل تعرف الأعطال الشائعة في أجهزة آيفون؟",
+        "هل تستطيع تغيير الزجاجة الخارجية للهاتف؟",
+        "هل تستطيع تتبع المسارات باستخدام برنامج Borneo؟",
+        "هل تستطيع التعامل مع 3uTools (برمجيات آيفون)؟",
+        "هل تستطيع تغيير: الشاشة؟",
+        "هل تستطيع تغيير: السماعة؟",
+        "هل تستطيع تغيير: الكاميرا؟",
+        "هل تستطيع تغيير: المايك؟",
+        "هل تستطيع تغيير: الهزاز؟",
+        "هل تستطيع تغيير: الأزرار وجلدات الأزرار؟",
+        "هل اكتسبت هذه المهارات من خلال دورة صيانة الهواتف في كلية لومينوس؟"
+      ];
+      allCompsList.forEach(q => {
+        const has = compSet.has(q);
+        if (has) yesCount++;
+        compHTML += '<li>' + q + ' — ' + (has ? '<span class="ok">نعم ✓</span>' : '<span class="bad">لا ✗</span>') + '</li>';
+      });
+      compHTML += '</ul>';
+      r.insertAdjacentHTML('beforeend', `
+        <section>
+          <h3 class="section-title">٥) الكفاءات الفنية التي يقر الطالب باكتسابها</h3>
+          ${compHTML}
+        </section>
+      `);
+      r.insertAdjacentHTML('beforeend', `
+        <section>
+          <h3 class="section-title">٦) إقرار استلام معدات التدريب</h3>
+          ${ d.equipment.length ? '<ul class="list-disc mr-6 mt-2">'+ d.equipment.map(x=>'<li>'+x+'</li>').join('') +'</ul>' : '<p class="italic text-slate-500">لم يتم استلام أي معدات</p>'}
+        </section>
+      `);
+      let evalHTML = '';
+      ["الدعم العملي","الالتزام بالوقت","جودة الإشراف","ملاءمة المهام","بيئة التعلم"].forEach((label, i)=>{
+        const v = Number(d.ratings[i]||0);
+        evalHTML += `<p><b>${label}:</b> ${v} من 5 ${'★'.repeat(v)+'☆'.repeat(5-v)}</p>`;
+      });
+      r.insertAdjacentHTML('beforeend', `<section><h3 class="section-title">٧) تقييم المدرب الميداني</h3>${evalHTML}</section>`);
+      r.insertAdjacentHTML('beforeend', `
+        <section>
+          <h3 class="section-title">٨) التوقيع الإلكتروني</h3>
+          ${ d.signature && d.signature.length>100 ? '<img src="'+d.signature+'" alt="التوقيع" class="max-w-xs mt-2 border rounded"/>' : '<p class="italic text-slate-500">لم يُوقّع الطالب</p>' }
+        </section>
+        <section>
+          <h3 class="section-title">٩) ملاحظات المدرب الرئيسي</h3>
+          <p class="mt-1">${ ensure(d.notes, 'لا توجد ملاحظات من المدرب الرئيسي') }</p>
+        </section>
+      `);
+      const allComps = allCompsList.length;
+      const allOK = yesCount === allComps;
+      const flagHTML = allOK
+        ? `<span class="flag ok">✓ اكتملت جميع الكفاءات الفنية (${yesCount}/${allComps})</span>`
+        : `<span class="flag bad">✗ لم تكتمل جميع الكفاءات الفنية (${yesCount}/${allComps})</span>`;
+      r.insertAdjacentHTML('beforeend', `
+        <section>
+          <h3 class="section-title">١٠) مؤشر اكتساب جميع المهارات</h3>
+          ${flagHTML}
+        </section>
+      `);
+      const msg = `الاسم: ${ensure(d.identity.studentName,'—')} | الدورة: ${ensure(d.identity.course,'—')} | مرفق تقرير التدريب الرسمي`;
+      r.insertAdjacentHTML('beforeend', `<section><div class="border-t pt-3 text-green-700 text-sm">${msg}</div></section>`);
+      byId('formContainer').classList.add('hidden');
+      byId('reportContainer').classList.remove('hidden');
+      window.scrollTo({top:0, behavior:'smooth'});
+    }
+
+    // === دالة generatePDF المُحسّنة ===
+    function generatePDF(callback) {
+      const el = byId('reportContainer');
+      if (!el || el.classList.contains('hidden')) {
+        alert("الرجاء عرض التقرير أولاً.");
+        return;
+      }
+
+      // جعل التقرير مرئيًا خارج الشاشة (ضروري لـ iOS)
+      el.classList.remove('hidden');
+      el.style.position = 'absolute';
+      el.style.left = '-9999px';
+      el.style.top = '0';
+      el.style.width = '210mm';
+      el.offsetHeight; // trigger reflow
+
+      // إظهار شاشة التحميل
+      const overlay = byId('loadingOverlay');
+      const bar = byId('loadingBar');
+      const msg = byId('loadingMessage');
+      overlay.classList.add('active');
+
+      const update = (text, percent) => {
+        msg.textContent = text;
+        bar.style.width = percent + '%';
+      };
+
+      update("جمع البيانات...", 10);
+      setTimeout(() => {
+        update("معالجة الصور والتوقيع...", 40);
+        setTimeout(() => {
+          update("إنشاء ملف PDF...", 70);
+          setTimeout(() => {
+            const opt = {
+              margin: 10/25.4,
+              filename: 'report.pdf',
+              image: { type: 'jpeg', quality: 0.95 },
+              html2canvas: {
+                scale: window.devicePixelRatio || 2,
+                useCORS: true,
+                allowTaint: true,
+                logging: false,
+                letterRendering: true,
+                scrollY: -window.scrollY,
+                windowWidth: 800
+              },
+              jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            html2pdf().from(el).set(opt).toPdf().get('pdf').then(pdf => {
+              update("تم الانتهاء!", 100);
+              setTimeout(() => {
+                overlay.classList.remove('active');
+                // إعادة إخفاء التقرير
+                el.classList.add('hidden');
+                el.style.position = '';
+                el.style.left = '';
+                el.style.top = '';
+                el.style.width = '';
+                callback(pdf);
+              }, 300);
+            }).catch(err => {
+              console.error("PDF Error:", err);
+              overlay.classList.remove('active');
+              el.classList.add('hidden');
+              alert("فشل إنشاء الملف. يرجى المحاولة لاحقًا.");
+            });
+          }, 300);
+        }, 300);
+      }, 200);
+    }
+
+    byId('btnPrint').addEventListener('click', ()=> window.print());
+    byId('btnPDF').addEventListener('click', () => {
+      const d = buildData();
+      const filename = makeFilename(d);
+      generatePDF(pdf => {
+        const blob = pdf.output('blob');
+        const url = URL.createObjectURL(blob);
+        if (isIOS()) {
+          const win = window.open(url, '_blank');
+          if (!win) alert('الرجاء تعطيل مانع النوافذ المنبثقة.');
+        } else {
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 2000);
+        }
+      });
+    });
+    byId('btnWhatsApp').addEventListener('click', () => {
+      const d = buildData();
+      const msg = `الاسم: ${ensure(d.identity.studentName,'—')} | الدورة: ${ensure(d.identity.course,'—')} | مرفق تقرير التدريب الرسمي`;
+      generatePDF(pdf => {
+        const blob = pdf.output('blob');
+        const file = new File([blob], makeFilename(d), { type: 'application/pdf' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          navigator.share({ title: 'تقرير التدريب الرسمي', text: msg, files: [file] }).catch(() => {});
+        } else {
+          const url = URL.createObjectURL(blob);
+          if (isIOS()) {
+            const win = window.open(url, '_blank');
+            setTimeout(() => {
+              location.href = `https://wa.me/${WA_INTL}?text=${encodeURIComponent(msg)}`;
+            }, 1000);
+          } else {
+            window.open(`https://wa.me/${WA_INTL}?text=${encodeURIComponent(msg)}`, '_blank');
+          }
+        }
+      });
+    });
+
+    function init(){
+      document.getElementById('totalSteps').textContent = totalSteps;
+      initDays('collegeDays');
+      initDays('fieldDays');
+      initDays('fieldWorkDays');
+      initSkills();
+      document.getElementById('course').addEventListener('change', refreshFieldSkills);
+      initCompetencies();
+      initEquipment();
+      initRatings();
+      byId('visitYes').addEventListener('click', ()=>{
+        byId('visitYes').classList.add('selected');
+        byId('visitNo').classList.remove('selected');
+        byId('visitDetails').classList.remove('hidden');
+      });
+      byId('visitNo').addEventListener('click', ()=>{
+        byId('visitNo').classList.add('selected');
+        byId('visitYes').classList.remove('selected');
+        byId('visitDetails').classList.add('hidden');
+      });
+      showStep(1);
+    }
+    init();
+  </script>
+</body>
+</html>
